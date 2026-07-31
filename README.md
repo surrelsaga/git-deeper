@@ -1,6 +1,8 @@
 # Git, a deeper look — notes
 
-Practice repo for [The Odin Project: Git — a deeper look](https://www.theodinproject.com/lessons/javascript-a-deeper).
+Practice repo for [The Odin Project: Git — a deeper look](https://www.theodinproject.com/lessons/javascript-a-deeper-look-at-git).
+
+Hands-on drills for the three assignment chapters live in [`exercises/`](exercises/).
 
 ## Mental model
 

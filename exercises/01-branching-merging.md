@@ -290,7 +290,11 @@ git branch -D ex1
 ## Self-reflection
 
 1. What condition makes a merge a fast-forward, and which merge above met it?
+fast-forward happens when the commit you're on is a direct ancestor of the commit you're merging in. In other words, the branch starts from the `HEAD` (head got no commit), we only do some stuffs with the branch then merge, the ancestor of those branch commits is where the branch starts => fast-forward
 2. Which three commits did git use for the `iss53` merge, and where did the
    common ancestor come from?
+- common ancestors, 2 latest snapshots of each branch
 3. In a conflict block, which side is `HEAD` and which is the incoming branch?
+HEAD is the branch currently in, incoming branch is the branch that changes the same line (conflict) with the `HEAD` branch
 4. What does `git add` signify during a conflict?
+- signal that the conflict is resolved

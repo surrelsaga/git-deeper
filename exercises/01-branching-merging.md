@@ -2,136 +2,295 @@
 
 Assignment: <https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging>
 
-Every command below appears in that chapter. Two deviations, both stated where
-they occur: the chapter's branch is `master` (this repo uses `main`), and the
-chapter says `vim index.html` where you should just use your own editor.
-
-Setup — the chapter assumes a repo with some commits on `main` already:
-
-```
-git init
-```
-Create `index.html`, then `git add index.html`, then `git commit -m "..."`.
-Do that a couple of times so you have history to branch from.
+Every git command here appears in that chapter. Two deviations: the chapter's
+branch is `master` (we use a scratch branch, `ex1`), and where it says
+`vim index.html` you use whatever editor you like.
 
 ---
 
-## 1.1 — Branch, then get interrupted
+## Setup
 
-Follow the chapter's story exactly, in order.
+You're already in a repo — just work on a throwaway branch so `main` is never
+touched:
+
+```
+git checkout main
+git checkout -b ex1
+```
+
+`ex1` plays the role of the chapter's `master`. Everything below happens on it.
+Delete it when you're done and the repo is back to normal.
+
+At the repo root, create `index.html` with exactly this:
+
+```html
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>My Site</title>
+  </head>
+  <body>
+    <h1>My Site</h1>
+    <p>Welcome to my site.</p>
+  </body>
+</html>
+```
+
+```
+git add index.html
+git commit -m "Add homepage"
+```
+
+Now add a Contact section and a Links section, so `index.html` reads exactly:
+
+```html
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>My Site</title>
+  </head>
+  <body>
+    <h1>My Site</h1>
+    <p>Welcome to my site.</p>
+
+    <h2>Contact</h2>
+    <p>Email: contact@exmaple.com</p>
+
+    <h2>Links</h2>
+    <ul>
+      <li><a href="/about">About</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="/projects">Projects</a></li>
+    </ul>
+  </body>
+</html>
+```
+
+The `exmaple.com` typo is deliberate — it's the bug the hotfix fixes later.
+
+```
+git add index.html
+git commit -m "Add contact and links sections"
+```
+
+You now have two commits on `ex1`, which is where the chapter's story starts.
+
+---
+
+## 1.1 — Branch off to work on issue 53
 
 ```
 git checkout -b iss53
 ```
 
-Edit `index.html`, then:
+In `index.html`, add this line directly **above** the `</body>` line:
+
+```html
+    <footer>Footer goes here</footer>
+```
 
 ```
 git commit -a -m 'Create new footer [issue 53]'
 ```
 
-Now the emergency call comes in. Before you type anything:
-
-**Predict:** you have uncommitted-to-`main` work on `iss53`. What does
-`git checkout main` do to `index.html` in your working directory?
+`ex1` still points at "Add contact and links sections"; `iss53` points at your
+new commit. Confirm:
 
 ```
-git checkout main
+git log --oneline
+git log --oneline ex1
+```
+
+---
+
+## 1.2 — The interruption, and a fast-forward merge
+
+The urgent call comes in: that email address is broken in production.
+
+```
+git checkout ex1
+```
+
+**Open `index.html` now.** The `<footer>` line is gone. It hasn't been deleted —
+`ex1` has no commit containing it, so git swapped your working directory to
+match. That's the chapter's point about a branch being a pointer, and you just
+watched it happen.
+
+```
 git checkout -b hotfix
 ```
 
-Edit `index.html`, then:
+Fix the typo — change line 11 to:
+
+```html
+    <p>Email: contact@example.com</p>
+```
 
 ```
 git commit -a -m 'Fix broken email address'
-git checkout main
+git checkout ex1
 git merge hotfix
 ```
 
-**Read git's output on that merge.** It says `Fast-forward`. Write down why —
-the chapter explains it in one sentence about the commit `main` pointed to.
+Git prints **`Fast-forward`**. Reason, in the chapter's words: the commit
+`ex1` pointed to was a direct ancestor of the commit `hotfix` pointed to, so
+git had nothing to combine — it just moved the `ex1` pointer forward.
 
 ```
+git log --oneline
 git branch -d hotfix
 ```
 
 ---
 
-## 1.2 — Finish the issue, then merge
+## 1.3 — Finish the issue, and a three-way merge
 
 ```
 git checkout iss53
 ```
 
-Edit `index.html`, then:
+Your footer is back in `index.html` — but the email typo is back too, because
+`iss53` branched before the hotfix existed.
+
+Replace the footer line with the finished version:
+
+```html
+    <footer>&copy; 2026 My Site &mdash; <a href="/about">About</a></footer>
+```
 
 ```
 git commit -a -m 'Finish the new footer [issue 53]'
-git checkout main
+git checkout ex1
 git merge iss53
 ```
 
-**Predict before running it:** will this one say `Fast-forward` too?
+This time git does **not** say `Fast-forward`. It names a merge strategy
+(`ort` or `recursive`) and opens an editor for a merge commit message. Save and
+close it.
 
-Git's output is different — it mentions a *recursive* (or *ort*) strategy and
-creates a merge commit. The chapter names the three commits involved: the two
-branch tips and their common ancestor.
+The difference: `ex1` moved on (the hotfix) after `iss53` branched off, so
+neither branch is an ancestor of the other. Git had to do the chapter's
+three-way merge using **three** commits — the two branch tips plus their common
+ancestor, "Add contact and links sections".
+
+Look at the result:
 
 ```
 git log --oneline
+git log --graph --oneline
+```
+
+Open `index.html`: it has **both** the fixed email and the finished footer,
+and you never merged those by hand.
+
+```
 git branch -d iss53
 ```
 
-> Question to answer from the chapter: why was the hotfix merge a fast-forward
-> and this one wasn't? Both were `git merge <branch>` from `main`.
-
 ---
 
-## 1.3 — Basic merge conflicts
+## 1.4 — Basic merge conflicts
 
-The chapter's conflict case: both branches change **the same part of the same
-file**. Set that up — branch off `main`, change one line in `index.html`,
-commit; go back to `main`, change *that same line* differently, commit.
+A conflict needs both branches to change **the same lines of the same file**.
 
 ```
-git merge iss53
+git checkout -b iss54
 ```
 
-Git reports `Automatic merge failed; fix conflicts and then commit the result.`
+Change the welcome line (line 8) to:
+
+```html
+    <p>Welcome to my personal site.</p>
+```
+
+```
+git commit -a -m 'Reword welcome line [issue 54]'
+git checkout ex1
+```
+
+Now change that **same** line on `ex1`, differently:
+
+```html
+    <p>Welcome! Have a look around.</p>
+```
+
+```
+git commit -a -m 'Reword welcome line on ex1'
+git merge iss54
+```
+
+Git reports:
+
+```
+Auto-merging index.html
+CONFLICT (content): Merge conflict in index.html
+Automatic merge failed; fix conflicts and then commit the result.
+```
+
+The merge has stopped, half-done.
 
 ```
 git status
 ```
 
-Read the `Unmerged paths` section. Then open `index.html` — the chapter shows
-exactly what the `<<<<<<<`, `=======`, `>>>>>>>` markers mean: everything above
-`=======` is the version in `HEAD`, everything below is the version from the
-branch you're merging in.
+Read the `Unmerged paths` section — `index.html` is listed as `both modified`.
 
-Resolve it by editing the file and **deleting all three marker lines**. Then:
+Open `index.html`. Line 8 has been replaced by:
+
+```
+<<<<<<< HEAD
+    <p>Welcome! Have a look around.</p>
+=======
+    <p>Welcome to my personal site.</p>
+>>>>>>> iss54
+```
+
+Everything above `=======` is the version in `HEAD` (your `ex1`), everything
+below is the version from `iss54`. Git couldn't choose, so it handed you both.
+
+Resolve it: replace that whole block — **all five lines, markers included** —
+with the single line you want, for example:
+
+```html
+    <p>Welcome! Have a look around my personal site.</p>
+```
 
 ```
 git add index.html
 git status
 ```
 
-`git status` now shows the paths as resolved. Finish:
+`index.html` has moved out of `Unmerged paths` and into `Changes to be
+committed`. That is what `git add` means during a conflict: *this one is
+settled*.
 
 ```
 git commit
 ```
 
-Read the default merge commit message git offers you in the editor — it lists
-the conflicted files in the commented section.
+Git offers a prepared merge message listing the conflicted file in the
+commented-out section. Save and close.
 
-> Optional, also in the chapter: `git mergetool` launches a graphical resolver
-> instead of hand-editing. Run it once to see what it offers.
+```
+git log --graph --oneline
+```
+
+> Also in the chapter: `git mergetool` opens a graphical resolver instead of
+> hand-editing. Worth running once to see what it offers.
+
+## Cleanup
+
+```
+git checkout main
+git branch -D ex1
+```
 
 ---
 
-## Done when you can answer, from the chapter alone
+## Self-reflection
 
-1. What condition makes a merge a fast-forward?
-2. Which three commits does git use for a non-fast-forward merge?
-3. What is the difference between the two halves of a conflict marker block?
-4. What does `git add` mean during a conflict?
+1. What condition makes a merge a fast-forward, and which merge above met it?
+2. Which three commits did git use for the `iss53` merge, and where did the
+   common ancestor come from?
+3. In a conflict block, which side is `HEAD` and which is the incoming branch?
+4. What does `git add` signify during a conflict?
